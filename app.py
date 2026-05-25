@@ -102,7 +102,7 @@ def write_comprehensive_results(output_file, dataset, entity, iteration, results
         Dictionary containing memory usage information
         Dictionary containing timing information
     """
-    with open(output_file, 'w') as f:
+    with open(output_file, 'w', encoding='utf-8') as f:
         f.write("="*80 + "\n")
         f.write(f"RAMSeS Framework - Comprehensive Results\n")
         f.write(f"Dataset: {dataset} | Entity: {entity} | Iteration: {iteration}\n")
@@ -562,7 +562,7 @@ def run_model_selection_algorithms_1(train_data, test_data, dataset, entity, ite
     output_file = os.path.join(
         directory, f"robust_aggregated_results_{dataset}_{entity}_{iteration}.txt"
     )
-    with open(output_file, 'w') as f:
+    with open(output_file, 'w', encoding='utf-8') as f:
         f.write("Summary of robust tests (order: GAN → Borderline → Monte Carlo):\n")
         f.write("\n[GAN]\n")
         f.write(f"{Gan_ranked_by_f1_names}\n{Gan_ranked_by_pr_auc_names}\n")
@@ -817,7 +817,7 @@ def run_model_selection_algorithms_2(train_data, test_data, dataset, entity, ite
     output_file = os.path.join(
         directory, f"robust_aggregated_results_{dataset}_{entity}_{iteration}.txt"
     )
-    with open(output_file, 'w') as f:
+    with open(output_file, 'w', encoding='utf-8') as f:
         f.write("Summary of robust tests (PARALLEL execution):\n")
         f.write("\n[GAN]\n")
         f.write(f"{Gan_ranked_by_f1_names}\n{Gan_ranked_by_pr_auc_names}\n")
@@ -922,7 +922,7 @@ def save_current_selection(dataset, entity, window_idx, best_ensemble, best_sing
     csv_file = output_dir / f"online_selections_window_{window_idx}.csv"
     
     # Save metadata to CSV
-    with open(csv_file, 'w', newline='') as f:
+    with open(csv_file, 'w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         writer.writerow(['Field', 'Value'])
         writer.writerow(['Window_Index', window_idx])
@@ -976,7 +976,7 @@ def find_num_falses(adjusted_y_pred_ind_current, test_data_copy, dataset, entity
     output_file = os.path.join(
         directory, f"new_robust_aggregated_results_{dataset}_{entity}_{iteration}.txt"
     )
-    with open(output_file, 'w') as f:
+    with open(output_file, 'w', encoding='utf-8') as f:
         f.write("Summary of falses:\n")
         f.write(f"chosen model (aggregated): {full_aggregated}\n")
         f.write(f"misclassified_current: {misclassified_current}\n")
@@ -1675,7 +1675,7 @@ def run_app(algorithm_list, algorithm_list_instances):
             
             # Write online phase summary
             online_summary_file = f"myresults/comprehensive/{dataset}/{entity}/online_phase_timing.txt"
-            with open(online_summary_file, 'w') as f:
+            with open(online_summary_file, 'w', encoding='utf-8') as f:
                 f.write("="*80 + "\n")
                 f.write("RAMSeS Online Phase Timing Summary\n")
                 f.write("="*80 + "\n")
