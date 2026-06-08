@@ -160,6 +160,13 @@ def load_csv_file(data_path: str, name_of_data: str, group: str, normalize: bool
 
 
 def load_any_dataset(group, root_dir, dataset, entity, normalize=True, verbose=True):
+    # Resolve the on-disk dataset directory name case-insensitively (load_data()
+    # lowercases `dataset`, but directories like 'SKAB' are stored uppercase)
+    try:
+        dataset = next(d for d in os.listdir(root_dir) if d.lower() == dataset.lower())
+    except (StopIteration, FileNotFoundError):
+        pass
+
     if isinstance(entity, list):
         data_path = f'{root_dir}/{dataset}/{entity[0]}'
     else:

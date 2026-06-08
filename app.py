@@ -430,6 +430,7 @@ def run_model_selection_algorithms_1(train_data, test_data, dataset, entity, ite
         entity=entity,
         iterations=50,
         iteration=iteration,
+        f1_weight=0.7, pr_auc_weight=0.3,
     )
     timing_dict['2_Thompson_Sampling'] = time.time() - start_time
     mem_after = get_memory_usage_mb()
@@ -697,6 +698,7 @@ def run_model_selection_algorithms_2(train_data, test_data, dataset, entity, ite
             entity=entity,
             iterations=50,
             iteration=iteration,
+            f1_weight=0.7, pr_auc_weight=0.3,
         )
         
         if not skip_gan:
@@ -1255,6 +1257,61 @@ def run_app(algorithm_list, algorithm_list_instances):
         # Save a clean copy of injected test data BEFORE model selection mutates it
         # (Thompson Sampling processes it window-by-window, leaving only the last window)
         test_data_new_for_eval = copy.deepcopy(test_data_new)
+
+        # ==================== ENSEMBLE-ONLY MODE ====================
+        # Fast sanity-test path: run only the ensemble optimizer (GA-Ens or CMA-ES),
+        # skipping the single-model branch (Thompson Sampling, GAN/Borderline/Monte-Carlo
+        # robustness, rank aggregation) and the online phase entirely.
+        ensemble_only = args.get('ensemble_only', False)
+        optimizer = args.get('optimizer', 'ga')
+
+        if ensemble_only:
+            logger.info("="*80)
+            logger.info(f"🔬 ENSEMBLE-ONLY MODE — optimizer={optimizer}")
+            logger.info("   Skipping: Thompson Sampling, GAN, Borderline, Monte Carlo, "
+                        "Rank Aggregation, Online Phase")
+            logger.info("="*80)
+
+            e2e_start_time = time.time()
+            if optimizer == 'cmaes':
+                from Metrics.Ensemble_CMAES import cmaes_ensemble
+                (best_ensemble, best_f1, best_pr_auc, best_fitness,
+                 individual_predictions, base_model_predictions_train, base_model_predictions_test,
+                 y_true_train, y_true_test, meta_model_type) = cmaes_ensemble(
+                    dataset, entity, train_data, test_data_new,
+                    loaded_model_names, trained_models,
+                )
+            else:
+                (best_ensemble, best_f1, best_pr_auc, best_fitness,
+                 individual_predictions, base_model_predictions_train, base_model_predictions_test,
+                 y_true_train, y_true_test, meta_model_type) = genetic_algorithm(
+                    dataset, entity, train_data, test_data_new,
+                    loaded_model_names, trained_models,
+                    population_size=20, generations=20,
+                    meta_model_type='rf', mutation_rate=0.1,
+                )
+            e2e_time = time.time() - e2e_start_time
+
+            logger.info("="*80)
+            logger.info(f"🎉 ENSEMBLE-ONLY RUN COMPLETE | optimizer={optimizer}")
+            logger.info(f"   Best result : {best_ensemble}")
+            logger.info(f"   F1={best_f1:.4f} | PR-AUC={best_pr_auc:.4f} | fitness={best_fitness:.4f}")
+            logger.info(f"   Time={e2e_time:.2f}s ({e2e_time/60:.2f} min)")
+            logger.info("="*80)
+
+            out_dir = f"myresults/ensemble_only/{dataset}/{entity}/"
+            os.makedirs(out_dir, exist_ok=True)
+            out_file = os.path.join(out_dir, f"ensemble_only_{dataset}_{entity}_{optimizer}.txt")
+            with open(out_file, 'w', encoding='utf-8') as f:
+                f.write(f"Optimizer   : {optimizer}\n")
+                f.write(f"Best result : {best_ensemble}\n")
+                f.write(f"F1          : {best_f1:.6f}\n")
+                f.write(f"PR-AUC      : {best_pr_auc:.6f}\n")
+                f.write(f"Fitness     : {best_fitness:.6f}\n")
+                f.write(f"Meta-model  : {meta_model_type}\n")
+                f.write(f"Runtime (s) : {e2e_time:.2f}\n")
+            logger.info(f"📝 Results written to: {out_file}")
+            return
 
         # Start end-to-end timing
         e2e_start_time = time.time()

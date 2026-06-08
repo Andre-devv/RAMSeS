@@ -71,7 +71,19 @@ def get_args_from_cmdline():
     parser.add_argument('--skip_gan',
                         action='store_true',
                         help='Skip GAN robustness testing for faster execution (testing/debugging)')
-    
+    parser.add_argument('--ensemble_only',
+                        action='store_true',
+                        help='Run only the ensemble branch (GA-Ens / CMA-ES) and skip the single-model '
+                             'branch (Thompson Sampling, GAN/Borderline/Monte-Carlo robustness, rank '
+                             'aggregation) and the online phase. For fast sanity tests of the ensemble pipeline.')
+    parser.add_argument('--optimizer',
+                        type=str,
+                        default='ga',
+                        choices=['ga', 'cmaes'],
+                        help='Ensemble optimizer to use: ga (genetic algorithm, baseline) or '
+                             'cmaes (CMA-ES with linear weighted-sum combiner). Only relevant '
+                             'with --ensemble_only for now.')
+
     cmd_args = parser.parse_args()
     
     # Load config from file
@@ -113,7 +125,13 @@ def get_args_from_cmdline():
     
     # Skip GAN flag
     args['skip_gan'] = cmd_args.skip_gan
-    
+
+    # Ensemble-only mode (skip single-model branch + online phase)
+    args['ensemble_only'] = cmd_args.ensemble_only
+
+    # Ensemble optimizer choice ('ga' or 'cmaes')
+    args['optimizer'] = cmd_args.optimizer
+
     return args
 
 def de_unfold(windows, window_step):
